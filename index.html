@@ -10,7 +10,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <meta name="theme-color" content="#122130" />
   <title>Последняя зона — Астана 3D</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=3.2.0" />
 </head>
 <body>
   <div id="app">
@@ -21,7 +21,7 @@
     <!-- Start Overlay -->
     <div id="startScreen" class="overlay visible">
       <div class="card start-card">
-        <div class="badge-3d">3D АСТАНА • ЛЕВЫЙ БЕРЕГ • v3.1</div>
+        <div class="badge-3d">3D АСТАНА • ЛЕВЫЙ БЕРЕГ • v3.2</div>
         <h1 class="title">Последняя зона</h1>
         <p class="subtitle">Реальная карта Левого берега Астаны • улучшенная графика</p>
 
@@ -224,19 +224,20 @@
         <button id="restartBtn" class="btn-primary" type="button">Ещё раз</button>
       </div>
     </div>
-  </div>
-
-  <div id="rotateHint" class="rotate-hint" role="status">
-    <div class="rotate-card">
-      <div class="rotate-icon" aria-hidden="true">↻</div>
-      <h2>Поверните телефон горизонтально</h2>
-      <p>Так удобнее играть в «Последнюю зону».</p>
-      <button id="rotateFullscreenBtn" class="btn-secondary" type="button">Полный экран</button>
+    <div id="rotateHint" class="rotate-hint" role="status">
+      <div class="rotate-card">
+        <div class="rotate-icon" aria-hidden="true">↻</div>
+        <h2>Поверните телефон горизонтально</h2>
+        <p>Так удобнее играть в «Последнюю зону».</p>
+        <button id="rotateFullscreenBtn" class="btn-secondary" type="button">Полный экран</button>
+        <button id="rotatePortraitBtn" class="btn-secondary" type="button" style="margin-top:10px">Играть вертикально</button>
+      </div>
     </div>
   </div>
+
   <script src="three.min.js"></script>
   <script src="astana_map.js"></script>
-  <script src="game3d.js"></script>
-  <script src="web-mobile.js"></script>
+  <script src="game3d.js?v=3.2.0"></script>
+  <script src="web-mobile.js?v=3.2.0"></script>
 </body>
 </html>

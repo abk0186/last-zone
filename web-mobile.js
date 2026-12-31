@@ -43,3 +43,8 @@
   document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
   document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 })();
+
+document.getElementById("rotatePortraitBtn").addEventListener("click", function () {
+  document.body.classList.add("allow-portrait");
+  window.dispatchEvent(new Event("resize"));
+});

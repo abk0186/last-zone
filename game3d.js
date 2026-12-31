@@ -963,6 +963,7 @@
   setDifficulty(difficulty);
 
   function startMatch() {
+    if (typeof clearTouchControls === "function") clearTouchControls();
     Sound.ensure();
     const cfg = DIFF_CONFIG[difficulty];
     totalFightersInMatch = cfg.bots + 1;
@@ -1049,6 +1050,7 @@
     targetLockEl.classList.add("hidden");
     syncCheatUI();
     syncHud();
+    layoutHud();
   }
 
   function triggerJump() {
@@ -1082,6 +1084,7 @@
     statusBarEl.classList.remove("hidden");
     controlsRight.classList.remove("hidden");
     syncCheatUI();
+    layoutHud();
     spawnPuff3D(player.x, 0.6, player.z, 0xe8fff0, 8);
     syncHud();
   }
@@ -1335,6 +1338,7 @@
   }
 
   function endMatch(won, place) {
+    clearTouchControls();
     state = won ? "win" : "lose";
     dropBanner.classList.add("hidden"); zoneWarning.classList.add("hidden");
     lowHpWarning.classList.add("hidden"); lowHpVignette.classList.add("hidden");
@@ -1804,6 +1808,13 @@
       t.el.classList.remove("hidden");
       t.el.style.left = ((projVec.x * 0.5 + 0.5) * W) + "px";
       t.el.style.top = ((-projVec.y * 0.5 + 0.5) * H) + "px";
+      const tr = t.el.getBoundingClientRect();
+      for (const block of document.querySelectorAll("#hud .hud-top-left > *, #hud .minimap, #hud #statusBar, #hud .sprint-btn, #hud .act-btn, #hud #fireBtn, #hud .fly-controls, #hud #killBanner")) {
+        const br = block.getBoundingClientRect();
+        if (br.width && br.height && tr.left < br.right && tr.right > br.left && tr.top < br.bottom && tr.bottom > br.top) {
+          t.el.classList.add("hidden"); break;
+        }
+      }
     }
 
     for (const f of fighters) {
@@ -1893,22 +1904,38 @@
     } else pickupBtn.classList.add("hidden");
   }
 
+  const fireZone = document.createElement("div");
+  fireZone.id = "fireZone";
+  fireZone.className = "fire-zone";
+  fireZone.setAttribute("aria-hidden", "true");
+  document.getElementById("controlsRight").prepend(fireZone);
   // --- Touch & Input Bindings ---
   leftStickZone.addEventListener("touchstart", (e) => {
+    e.preventDefault();
     for (const t of e.changedTouches) if (!stick.active) {
       stick.active = true; stick.id = t.identifier;
-      const r = leftStickBase.getBoundingClientRect();
-      stick.bx = r.left + r.width / 2; stick.by = r.top + r.height / 2;
-      updateStickPos(t.clientX, t.clientY);
+      const z = leftStickZone.getBoundingClientRect();
+      stick.bx = t.clientX; stick.by = t.clientY;
+      stick.dx = 0; stick.dy = 0;
+      leftStickBase.style.left = (t.clientX - z.left - homeStick.size / 2) + "px";
+      leftStickBase.style.top = (t.clientY - z.top - homeStick.size / 2) + "px";
+      leftStickKnob.style.transform = "translate(0px, 0px)";
+      leftStickZone.style.zIndex = "4";
     }
-  }, { passive: true });
+  }, { passive: false });
   leftStickZone.addEventListener("touchmove", (e) => {
+    e.preventDefault();
     for (const t of e.changedTouches) if (stick.active && t.identifier === stick.id) updateStickPos(t.clientX, t.clientY);
-  }, { passive: true });
+  }, { passive: false });
   function resetStick(e) {
     for (const t of e.changedTouches) if (stick.active && t.identifier === stick.id) {
       stick.active = false; stick.id = null; stick.dx = 0; stick.dy = 0;
       leftStickKnob.style.transform = "translate(0px, 0px)";
+      const z = leftStickZone.getBoundingClientRect();
+      const app = document.getElementById("app").getBoundingClientRect();
+      leftStickBase.style.left = (homeStick.x + app.left - z.left) + "px";
+      leftStickBase.style.top = (homeStick.y + app.top - z.top) + "px";
+      leftStickZone.style.zIndex = "1";
     }
   }
   leftStickZone.addEventListener("touchend", resetStick, { passive: true });
@@ -1935,20 +1962,33 @@
   lookLayer.addEventListener("touchend", endLook, { passive: true });
   lookLayer.addEventListener("touchcancel", endLook, { passive: true });
 
-  fireBtn.addEventListener("touchstart", (e) => {
-    e.preventDefault();
-    for (const t of e.changedTouches) { fireTouch.active = true; fireTouch.id = t.identifier; fireTouch.lx = t.clientX; fireTouch.ly = t.clientY; fireBtn.classList.add("firing"); }
-  });
-  fireBtn.addEventListener("touchmove", (e) => {
-    for (const t of e.changedTouches) if (fireTouch.active && t.identifier === fireTouch.id) {
-      camYaw -= (t.clientX - fireTouch.lx) * 0.0055; camPitch = clamp(camPitch + (t.clientY - fireTouch.ly) * 0.004, -0.3, 0.72);
-      fireTouch.lx = t.clientX; fireTouch.ly = t.clientY;
-    }
-  }, { passive: true });
-  function endFire() { fireTouch.active = false; fireTouch.id = null; fireBtn.classList.remove("firing"); }
-  fireBtn.addEventListener("touchend", endFire); fireBtn.addEventListener("touchcancel", endFire);
-  fireBtn.addEventListener("mousedown", () => { fireTouch.active = true; fireBtn.classList.add("firing"); });
-  window.addEventListener("mouseup", endFire);
+  function stopFire() { fireTouch.active = false; fireTouch.id = null; fireBtn.classList.remove("firing"); }
+  function bindFire(el) {
+    el.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) if (!fireTouch.active) {
+        fireTouch.active = true; fireTouch.id = t.identifier; fireTouch.lx = t.clientX; fireTouch.ly = t.clientY;
+        fireBtn.classList.add("firing");
+        if (state === "playing" && player) fireWeapon(player, getCameraAimDir());
+      }
+    }, { passive: false });
+    el.addEventListener("touchmove", (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) if (fireTouch.active && t.identifier === fireTouch.id) {
+        camYaw -= (t.clientX - fireTouch.lx) * 0.0055; camPitch = clamp(camPitch + (t.clientY - fireTouch.ly) * 0.004, -0.3, 0.72);
+        fireTouch.lx = t.clientX; fireTouch.ly = t.clientY;
+      }
+    }, { passive: false });
+    const end = (e) => {
+      for (const t of e.changedTouches) if (fireTouch.active && t.identifier === fireTouch.id) stopFire();
+    };
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", end);
+    el.addEventListener("mousedown", () => { fireTouch.active = true; fireBtn.classList.add("firing"); });
+  }
+  bindFire(fireBtn);
+  bindFire(fireZone);
+  window.addEventListener("mouseup", stopFire);
 
   // Sprint & Fly buttons
   sprintBtn.addEventListener("click", () => {
@@ -1971,13 +2011,13 @@
   bindHold(flyDownBtn, v => { flyDownHeld = v; });
 
   // Cheat modal bindings
-  function openCheats() { syncCheatUI(); cheatModal.classList.remove("hidden"); }
+  function openCheats() { clearTouchControls(); syncCheatUI(); cheatModal.classList.remove("hidden"); }
   function closeCheats() { cheatModal.classList.add("hidden"); }
   startCheatBtn.addEventListener("click", openCheats);
   hudCheatBtn.addEventListener("click", openCheats);
   closeCheatBtn.addEventListener("click", closeCheats);
   cheatDoneBtn.addEventListener("click", closeCheats);
-  chkFly.addEventListener("change", () => { cheats.fly = chkFly.checked; syncCheatUI(); });
+  chkFly.addEventListener("change", () => { cheats.fly = chkFly.checked; syncCheatUI(); layoutHud(); });
   chkGod.addEventListener("change", () => { cheats.god = chkGod.checked; syncCheatUI(); });
   chkAmmo.addEventListener("change", () => { cheats.ammo = chkAmmo.checked; syncCheatUI(); });
   chkSpeed.addEventListener("change", () => { cheats.speed = chkSpeed.checked; syncCheatUI(); });
@@ -2013,10 +2053,217 @@
     if (player && nearbySwappableLoot) { pickupItem(player, nearbySwappableLoot.item, nearbySwappableLoot.index, true); nearbySwappableLoot = null; syncHud(); }
   });
 
+
+  // --- v3.2.0 responsive HUD layout ---
+  const hudEl = document.getElementById("hud");
+  const safeProbe = document.createElement("div");
+  safeProbe.id = "safeProbe";
+  document.getElementById("app").appendChild(safeProbe);
+
+  let homeStick = { x: 10, y: 10, size: 150 };
+  let layoutSignature = "";
+
+  function putHud(target, x, y, w, h) {
+    const el = typeof target === "string" ? document.getElementById(target) : (typeof target === "object" && target ? target : document.querySelector(target));
+    if (!el) return;
+    el.style.position = "absolute";
+    el.style.left = Math.round(x) + "px";
+    el.style.top = Math.round(y) + "px";
+    el.style.right = "auto";
+    el.style.bottom = "auto";
+    if (w != null) { el.style.width = Math.round(w) + "px"; el.style.minWidth = "0"; }
+    if (h != null) { el.style.height = Math.round(h) + "px"; }
+  }
+
+  function layoutHud() {
+    const app = document.getElementById("app");
+    const w = app.clientWidth || window.innerWidth;
+    const h = app.clientHeight || window.innerHeight;
+    const cs = getComputedStyle(safeProbe);
+    const insL = parseFloat(cs.paddingLeft) || 0, insR = parseFloat(cs.paddingRight) || 0;
+    const insT = parseFloat(cs.paddingTop) || 0, insB = parseFloat(cs.paddingBottom) || 0;
+    const m = 8, gap = 6;
+    const L = m + insL, T = m + insT;
+    const R = w - m - insR, B = h - m - insB;
+    const short = Math.min(w, h);
+    const portrait = h > w;
+    const k = short >= 700 ? 1.2 : 1;
+    const J = Math.round(Math.max(150, short * 0.36));
+    const F = Math.round(Math.max(120, short * 0.28));
+    const knob = Math.round(J * 0.48);
+
+    const map = short >= 700 ? 150 : (portrait ? 92 : Math.min(112, Math.max(88, short - F - 72 * k - 36)));
+    putHud(document.querySelector(".minimap"), R - map, T, map, map);
+
+    const top = document.querySelector(".hud-top-left");
+    top.style.left = L + "px"; top.style.top = T + "px";
+    top.style.width = (R - map - 8 - L) + "px";
+
+    const cheat = document.getElementById("hudCheatBtn");
+    cheat.style.width = Math.round(84 * k) + "px";
+    cheat.style.height = Math.round(48 * k) + "px";
+    cheat.style.fontSize = (16.5 * k) + "px";
+    document.getElementById("muteBtn").style.height = Math.round(48 * k) + "px";
+
+    const joyX = L, joyY = B - J;
+    const fireX = R - F, fireY = B - F;
+    homeStick = { x: joyX, y: B - J, size: J };
+    const zoneTop = h / 2;
+    putHud(leftStickZone, 0, zoneTop, w / 2, h - zoneTop);
+    putHud(leftStickBase, joyX, joyY - zoneTop, J, J);
+    leftStickKnob.style.width = knob + "px";
+    leftStickKnob.style.height = knob + "px";
+    stick.maxR = J * 0.34;
+
+    putHud(fireBtn, fireX, fireY, F, F);
+    fireBtn.style.setProperty("--fire-size", F + "px");
+
+    const sw = Math.round(108 * k), sh = Math.round(60 * k);
+    const jw = Math.round(84 * k), jh = Math.round(72 * k);
+    const hw = Math.round(72 * k), rw = Math.round(81 * k), ww = Math.round(114 * k);
+    const ah = Math.round(72 * k);
+    const rowW = hw + rw + ww + 12;
+
+    putHud("jumpCharBtn", R - jw, fireY - gap - jh, jw, jh);
+    putHud("sprintBtn", L, joyY - gap - sh, sw, sh);
+
+    const action = document.querySelector(".action-row");
+    const status = document.getElementById("statusBar");
+    const fly = document.getElementById("flyControls");
+    const feed = document.getElementById("killFeed");
+
+    // Measure HUD even when it is hidden behind the start screen is unnecessary;
+    // startMatch and landing call this layout again.
+    const topBottom = T + (top.offsetHeight || 48);
+    let statusBottom, infoBottom;
+    if (!portrait) {
+      const ax = R - jw - 8 - rowW;
+      const ay = fireY - gap - ah;
+      putHud(action, ax, ay, rowW, ah);
+
+      const midL = joyX + J + 10;
+      const midR = fireX - 12;
+      const statusW = Math.min(230, midR - midL);
+      const statusH = Math.round(52 * k);
+      putHud(status, midL, B - statusH, statusW, statusH);
+      statusBottom = B;
+
+      // Bottom-right firing area includes the corner and a generous margin around ОГОНЬ.
+      const fx = Math.max(midL + statusW + 6, Math.min(fireX - Math.max(40, F * 0.38), w * 0.62));
+      const fy = fireY - 2;
+      putHud(fireZone, fx, fy, w - fx, h - fy);
+
+      const pw = Math.round(128 * k), ph = Math.round(52 * k);
+      // Pickup sits between sprint and the secondary action row.
+      const pLeft = Math.max(L + sw, joyX + J) + 8, pRight = ax - 8;
+      putHud("pickupBtn", (pLeft + pRight - pw) / 2, ay + (ah - ph) / 2, pw, ph);
+
+      const flyH = Math.round(42 * k);
+      const flyW = Math.min(330, fx - 6 - midL);
+      putHud(fly, midL, B - statusH - gap - flyH, flyW, flyH);
+
+      const feedTop = topBottom + 6;
+      const feedMaxH = Math.max(24, (joyY - gap - sh) - feedTop - 6);
+      putHud(feed, L, feedTop, Math.min(230, Math.max(150, w * 0.28)), feedMaxH);
+
+      const warnTop = Math.max(topBottom, T + map) + 6;
+      // Use the upper central area without covering the left kill feed or minimap.
+      const centerTop = topBottom + 6;
+      infoBottom = centerTop;
+      const bannerW = Math.max(160, Math.min(300, (R - map) - (L + Math.min(230, w * 0.28)) - 16));
+      const bannerX = L + Math.min(230, Math.max(150, w * 0.28)) + 8;
+      const availRight = R - map - 8;
+      const bw = Math.max(150, Math.min(540, availRight - bannerX));
+      const bx = bannerX + (availRight - bannerX - bw) / 2;
+      setBanner("killBanner", bx, centerTop, bw);
+      const half = (bw - 6) / 2;
+      setBanner("zoneWarning", bx, centerTop + 36, half);
+      setBanner("lowHpWarning", bx + half + 6, centerTop + 36, half);
+    } else {
+      const upper = Math.min(joyY - gap - sh, fireY - gap - jh);
+      const actualRowW = Math.min(rowW, R - L);
+      putHud(action, (w - actualRowW) / 2, upper - gap - ah, actualRowW, ah);
+      const actionTop = upper - gap - ah;
+      const pw = Math.round(140 * k), ph = Math.round(52 * k);
+      putHud("pickupBtn", (w - pw) / 2, actionTop - gap - ph, pw, ph);
+
+      const statusH = Math.round(52 * k);
+      const statusTop = Math.max(topBottom, T + map) + 6;
+      putHud(status, L, statusTop, Math.min(R - L, 360), statusH);
+      statusBottom = statusTop + statusH;
+
+      const flyH = Math.round(44 * k);
+      const flyW = Math.min(R - L, 390 * k);
+      putHud(fly, L, statusBottom + 6, flyW, flyH);
+
+      infoBottom = statusBottom + 6 + (cheats.fly ? flyH + 6 : 0);
+      putHud(feed, L, infoBottom, Math.min(R - L, 230), 72);
+      setBanner("killBanner", L, infoBottom + 76, R - L);
+      setBanner("zoneWarning", L, infoBottom + 112, R - L);
+      setBanner("lowHpWarning", L, infoBottom + 144, R - L);
+
+      const fx = (joyX + J + fireX) / 2;
+      const fy = fireY - gap / 2;
+      putHud(fireZone, fx, fy, w - fx, h - fy);
+    }
+
+    const fit = portrait ? Math.min(1, (R - L) / rowW) : 1;
+    [["healBtn", hw], ["reloadBtn", rw], ["weaponBtn", ww]].forEach(([id, bw]) => {
+      const el = document.getElementById(id);
+      el.style.width = Math.floor((portrait ? (Math.min(rowW, R - L) - 12) * bw / (hw + rw + ww) : bw)) + "px";
+      el.style.minWidth = "0";
+      el.style.height = ah + "px";
+    });
+    for (const el of hudEl.querySelectorAll(".act-icon")) el.style.fontSize = Math.round(27 * k) + "px";
+    sprintBtn.style.touchAction = "none";
+
+    // Keep the drop prompt in the open middle of the screen.
+    const drop = document.getElementById("dropBanner");
+    drop.style.bottom = portrait ? Math.round(h - (joyY - gap - sh) + 16) + "px" : Math.round(J + 24) + "px";
+    if (!portrait) drop.style.bottom = "24px";
+
+    layoutSignature = [w, h, insL, insR, insT, insB, cheats.fly].join(":");
+  }
+
+  function setBanner(id, x, y, w) {
+    const el = document.getElementById(id);
+    el.style.left = Math.round(x + w / 2) + "px";
+    el.style.top = Math.round(y) + "px";
+    el.style.maxWidth = Math.round(w) + "px";
+    el.style.transform = "translateX(-50%)";
+  }
+
+  function clearTouchControls() {
+    stick.active = false; stick.id = null; stick.dx = 0; stick.dy = 0;
+    leftStickKnob.style.transform = "translate(0px, 0px)";
+    leftStickBase.style.left = Math.round(homeStick.x) + "px";
+    leftStickBase.style.top = Math.round(homeStick.y - (document.getElementById("app").clientHeight || window.innerHeight) / 2) + "px";
+    leftStickZone.style.zIndex = "1";
+    fireTouch.active = false; fireTouch.id = null; fireBtn.classList.remove("firing");
+    look.active = false; look.id = null;
+    flyUpHeld = false; flyDownHeld = false;
+  }
+
+  function refreshHudLayout() {
+    clearTouchControls();
+    layoutHud();
+  }
+  window.addEventListener("resize", refreshHudLayout);
+  window.addEventListener("orientationchange", () => setTimeout(refreshHudLayout, 100));
+  window.addEventListener("blur", clearTouchControls);
+
   // --- Init City & Loop ---
+  layoutHud();
   buildAstanaCity();
   prerenderMinimap();
   function loop(ts) {
+    const appNow = document.getElementById("app");
+    const sigNow = layoutSignature.split(":");
+    if (sigNow.length >= 7) {
+      const changed = Number(sigNow[0]) !== appNow.clientWidth || Number(sigNow[1]) !== appNow.clientHeight;
+      if (changed) refreshHudLayout();
+      else if ((sigNow[6] === "true") !== cheats.fly) layoutHud();
+    }
     if (!lastTs) lastTs = ts;
     const dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
@@ -2029,7 +2276,8 @@
   window.__ASTANA__ = {
     getState() {
       return {
-        version: "3.1.0",
+        controls: { moving: stick.active, dx: stick.dx, dy: stick.dy, firing: fireTouch.active, looking: look.active, yaw: camYaw, pitch: camPitch },
+        version: "3.2.0",
         state, difficulty, cheats: { ...cheats }, flyActive, sprintOn,
         matchTime,
         alive: fighters.filter(f => f.alive).length,

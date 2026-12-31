@@ -818,6 +818,50 @@ html, body {
 .end-stat-val { font-size: 21px; font-weight: 800; color: #ffffff; }
 .end-stat-lbl { font-size: 11px; color: #a9cdb7; margin-top: 2px; }
 
+/* --- v3.2.0: larger touch controls --- */
+#safeProbe { position:absolute; visibility:hidden; pointer-events:none; top:0; left:0;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px); }
+.hud-top-left { flex-wrap:wrap; align-content:flex-start; pointer-events:none; z-index:5; gap:5px; }
+.hud-top-left > * { pointer-events:auto; flex-shrink:0; }
+.hud-icon-btn { width:38px; height:48px; }
+.hud-cheat-btn { width:84px; height:48px; padding:0 10px; border:2px solid rgba(214,174,255,.9);
+  font-size:16.5px; border-radius:12px; }
+.stat-badge { white-space:nowrap; min-height:30px; }
+.minimap { z-index:3; }
+.stick-zone { left:0; top:50%; bottom:0; width:50%; height:50%; z-index:1; }
+.stick-base { border:3px solid rgba(160,255,195,.92); background:rgba(10,28,40,.48);
+  box-shadow:0 0 0 2px rgba(5,15,22,.35), inset 0 0 18px rgba(120,235,165,.18); }
+.stick-knob { flex-shrink:0; background:radial-gradient(circle at 35% 30%,#b8ffd0,#42d77f);
+  border:3px solid #fff; box-shadow:0 3px 12px rgba(0,0,0,.5); }
+.fire-zone { position:absolute; z-index:1; pointer-events:auto; touch-action:none;
+  border-radius:32px 0 0 0; background:radial-gradient(ellipse at 75% 75%,rgba(255,190,0,.20),rgba(255,190,0,.04) 75%); }
+.fire-btn { z-index:5; border:4px solid #fff;
+  background:radial-gradient(circle at 35% 28%,#fff176 0%,#ffd21a 48%,#ffae00 100%);
+  color:#160c00; font-size:calc(var(--fire-size,120px) * .19); letter-spacing:0;
+  box-shadow:0 0 0 3px #c52b17,0 6px 20px rgba(0,0,0,.55); padding:0; }
+.fire-btn:active,.fire-btn.firing { transform:scale(.95);
+  background:radial-gradient(circle at 35% 30%,#fff6ad,#ff9d00); }
+.sprint-btn { z-index:5; touch-action:none; border-width:2px; }
+.sprint-lbl { font-size:18px; }
+.stamina-track { width:78px; height:7.5px; }
+.action-row { z-index:5; pointer-events:none; gap:6px; }
+.act-btn { z-index:5; padding:4px; touch-action:none; border-width:2px; flex-shrink:0; }
+.act-icon { font-size:27px; }
+.act-title { font-size:16px; }
+.act-sub { font-size:14px; white-space:nowrap; }
+.jump-char-btn .act-sub { font-size:15px; font-weight:900; color:#fff; }
+.pickup-btn { min-width:0; }
+.status-bar { z-index:3; pointer-events:none; }
+.fly-controls { z-index:5; flex-direction:row; align-items:stretch; gap:5px; }
+.fly-ud-row { flex:2; gap:5px; }
+.fly-btn { flex:1; padding:4px 3px; font-size:13px; white-space:nowrap; min-width:0; }
+.fly-toggle { flex:1.15; }
+.kill-feed { z-index:3; pointer-events:none; overflow:hidden; }
+.kill-banner,.zone-warning,.low-hp-warning { z-index:4; pointer-events:none; text-align:center; width:max-content; max-width:calc(100% - 20px); }
+.drop-banner { z-index:6; width:max-content; max-width:calc(100% - 24px); text-align:center; }
+.btn-jump-plane { font-size:24px; padding:16px 44px; }
+.cheat-card { max-height:100%; overflow-y:auto; }
+
 html, body { width: 100%; height: 100%; overscroll-behavior: none; position: fixed; inset: 0; }
 #app { width: 100%; height: 100%; }
 @supports (height: 100dvh) {
@@ -855,3 +899,5 @@ html, body { width: 100%; height: 100%; overscroll-behavior: none; position: fix
 @media (orientation: portrait) and (pointer: fine) {
   .rotate-hint { background: rgba(7,16,26,.94); }
 }
+
+body.allow-portrait .rotate-hint { display: none; }
