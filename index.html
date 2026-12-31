@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="robots" content="noindex,nofollow" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <meta name="theme-color" content="#122130" />
+  <title>Последняя зона — Астана 3D</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="glCanvas"></canvas>
+    <div id="lookLayer" class="look-layer hidden"></div>
+    <div id="worldLabels" class="world-labels"></div>
+
+    <!-- Start Overlay -->
+    <div id="startScreen" class="overlay visible">
+      <div class="card start-card">
+        <div class="badge-3d">3D АСТАНА • ЛЕВЫЙ БЕРЕГ • v3.0</div>
+        <h1 class="title">Последняя зона</h1>
+        <p class="subtitle">Реальная карта Левого берега Астаны • 20 участников</p>
+        <div class="hints-row">
+          <div class="hint-pill">Байтерек • Хан Шатыр • Ак Орда</div>
+          <div class="hint-pill">Левый стик — бег</div>
+          <div class="hint-pill">Свайп справа — камера</div>
+        </div>
+        <div class="start-actions">
+          <button id="playBtn" class="btn-primary" type="button">Играть</button>
+          <button id="startMuteBtn" class="btn-secondary" type="button">Звук: ВКЛ</button>
+        </div>
+        <div class="web-actions">
+          <a id="apkDownload" class="apk-download" href="./last-zone-astana.apk" download="last-zone-astana.apk">Скачать для Android (APK)</a>
+          <button id="fullscreenBtn" class="btn-secondary" type="button">Полный экран</button>
+        </div>
+        <div id="iosFullscreenNote" class="ios-note hidden"></div>
+        <div class="web-landscape-hint">Играйте на телефоне горизонтально • на iPhone можно играть прямо в Safari</div>
+        <div class="osm-attr">Карта: © участники OpenStreetMap (ODbL)</div>
+      </div>
+    </div>
+
+    <!-- HUD -->
+    <div id="hud" class="hud hidden">
+      <div id="crosshair" class="crosshair hidden">
+        <div class="ch-line ch-top"></div>
+        <div class="ch-line ch-bottom"></div>
+        <div class="ch-line ch-left"></div>
+        <div class="ch-line ch-right"></div>
+        <div class="ch-dot"></div>
+      </div>
+
+      <div id="zoneVignette" class="zone-vignette hidden"></div>
+
+      <div class="hud-top-left">
+        <button id="muteBtn" class="hud-icon-btn" type="button" title="Звук">
+          <svg id="soundOnIcon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+        <div class="stat-badge alive-badge">
+          <span class="badge-label">Осталось:</span>
+          <span id="aliveCount" class="badge-val">20</span>
+        </div>
+        <div class="stat-badge kills-badge">
+          <span class="badge-label">Выбито:</span>
+          <span id="killCount" class="badge-val">0</span>
+        </div>
+        <div id="zoneBadge" class="stat-badge zone-badge">
+          <span id="zoneText">Зона: 20с</span>
+        </div>
+        <div id="placeBadge" class="stat-badge place-badge">
+          <span id="placeText">Байтерек</span>
+        </div>
+      </div>
+
+      <div id="killFeed" class="kill-feed"></div>
+      <canvas id="minimapCanvas" class="minimap" width="124" height="124"></canvas>
+
+      <div id="dropBanner" class="drop-banner hidden">
+        <div id="dropBannerText" class="drop-banner-text">Летим над Астаной — выбери место высадки!</div>
+        <button id="jumpPlaneBtn" class="btn-jump-plane" type="button">ПРЫГНУТЬ</button>
+      </div>
+
+      <div id="zoneWarning" class="zone-warning hidden">Ты вне безопасной зоны! Беги в круг!</div>
+
+      <div id="leftStickZone" class="stick-zone hidden">
+        <div id="leftStickBase" class="stick-base">
+          <div id="leftStickKnob" class="stick-knob"></div>
+        </div>
+      </div>
+
+      <div id="statusBar" class="status-bar hidden">
+        <div class="bars-col">
+          <div class="bar-wrap">
+            <div class="bar-label">Броня</div>
+            <div class="bar-track"><div id="armorFill" class="bar-fill armor-fill" style="width:0%"></div></div>
+            <div id="armorVal" class="bar-num">0</div>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar-label">Жизни</div>
+            <div class="bar-track"><div id="hpFill" class="bar-fill hp-fill" style="width:100%"></div></div>
+            <div id="hpVal" class="bar-num">100</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="controlsRight" class="controls-right hidden">
+        <button id="pickupBtn" class="act-btn pickup-btn hidden" type="button">
+          <span class="act-title">Взять</span>
+          <span id="pickupSub" class="act-sub">Автомат</span>
+        </button>
+
+        <div class="action-row">
+          <button id="healBtn" class="act-btn heal-btn" type="button">
+            <span class="act-icon">+</span>
+            <span id="medkitCount" class="act-sub">1</span>
+          </button>
+          <button id="reloadBtn" class="act-btn reload-btn" type="button">
+            <span class="act-icon">↻</span>
+            <span id="reloadSub" class="act-sub">Заряд</span>
+          </button>
+          <button id="weaponBtn" class="act-btn weapon-btn" type="button">
+            <span id="weaponName" class="act-title">Пистолет</span>
+            <span id="ammoText" class="act-sub">12 / 36</span>
+          </button>
+        </div>
+
+        <button id="jumpCharBtn" class="act-btn jump-char-btn" type="button">
+          <span class="act-icon">↑</span>
+          <span class="act-sub">Прыг</span>
+        </button>
+
+        <button id="fireBtn" class="fire-btn" type="button">ОГОНЬ</button>
+      </div>
+    </div>
+
+    <!-- End Screen -->
+    <div id="endScreen" class="overlay hidden">
+      <div class="card end-card">
+        <div id="endBadge" class="end-badge">МЕСТО #1</div>
+        <h2 id="endTitle" class="title">Победа! Ты последний</h2>
+        <p id="endSubtitle" class="subtitle">Супер! Ты победил на Левом берегу Астаны.</p>
+        <div class="end-stats">
+          <div class="end-stat">
+            <div class="end-stat-val" id="endPlace">#1</div>
+            <div class="end-stat-lbl">Место</div>
+          </div>
+          <div class="end-stat">
+            <div class="end-stat-val" id="endKills">0</div>
+            <div class="end-stat-lbl">Выбито</div>
+          </div>
+          <div class="end-stat">
+            <div class="end-stat-val" id="endTime">0:00</div>
+            <div class="end-stat-lbl">Время</div>
+          </div>
+        </div>
+        <button id="restartBtn" class="btn-primary" type="button">Ещё раз</button>
+      </div>
+    </div>
+    <div id="rotateHint" class="rotate-hint" role="status">
+      <div class="rotate-card">
+        <div class="rotate-icon" aria-hidden="true">↻</div>
+        <h2>Поверните телефон горизонтально</h2>
+        <p>Так удобнее играть в «Последнюю зону».</p>
+        <button id="rotateFullscreenBtn" class="btn-secondary" type="button">Полный экран</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="three.min.js"></script>
+  <script src="astana_map.js"></script>
+  <script src="game3d.js"></script>
+  <script src="web-mobile.js"></script>
+</body>
+</html>
