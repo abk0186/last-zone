@@ -21,16 +21,20 @@
     <!-- Start Overlay -->
     <div id="startScreen" class="overlay visible">
       <div class="card start-card">
-        <div class="badge-3d">3D АСТАНА • ЛЕВЫЙ БЕРЕГ • v3.0</div>
+        <div class="badge-3d">3D АСТАНА • ЛЕВЫЙ БЕРЕГ • v3.1</div>
         <h1 class="title">Последняя зона</h1>
-        <p class="subtitle">Реальная карта Левого берега Астаны • 20 участников</p>
-        <div class="hints-row">
-          <div class="hint-pill">Байтерек • Хан Шатыр • Ак Орда</div>
-          <div class="hint-pill">Левый стик — бег</div>
-          <div class="hint-pill">Свайп справа — камера</div>
+        <p class="subtitle">Реальная карта Левого берега Астаны • улучшенная графика</p>
+
+        <div class="diff-group" role="group" aria-label="Сложность">
+          <button class="diff-btn active" data-diff="easy" type="button">Лёгкий</button>
+          <button class="diff-btn" data-diff="normal" type="button">Обычный</button>
+          <button class="diff-btn" data-diff="hard" type="button">Трудный</button>
         </div>
+        <div id="diffDesc" class="diff-desc">Автоприцел, больше жизней, 10 ботов — идеально для детей</div>
+
         <div class="start-actions">
           <button id="playBtn" class="btn-primary" type="button">Играть</button>
+          <button id="startCheatBtn" class="btn-cheat" type="button">Читы: ВЫКЛ</button>
           <button id="startMuteBtn" class="btn-secondary" type="button">Звук: ВКЛ</button>
         </div>
         <div class="web-actions">
@@ -43,6 +47,35 @@
       </div>
     </div>
 
+    <!-- Cheat Panel Modal -->
+    <div id="cheatModal" class="cheat-modal hidden">
+      <div class="cheat-card">
+        <div class="cheat-header">
+          <span>Режим «Читы» (для веселья)</span>
+          <button id="closeCheatBtn" class="cheat-close" type="button">✕</button>
+        </div>
+        <div class="cheat-list">
+          <label class="cheat-row">
+            <span>Полёт (летать над городом)</span>
+            <input id="chkFly" type="checkbox" />
+          </label>
+          <label class="cheat-row">
+            <span>Бессмертие</span>
+            <input id="chkGod" type="checkbox" />
+          </label>
+          <label class="cheat-row">
+            <span>Бесконечные патроны</span>
+            <input id="chkAmmo" type="checkbox" />
+          </label>
+          <label class="cheat-row">
+            <span>Супер-скорость</span>
+            <input id="chkSpeed" type="checkbox" />
+          </label>
+        </div>
+        <button id="cheatDoneBtn" class="btn-primary cheat-done" type="button">Готово</button>
+      </div>
+    </div>
+
     <!-- HUD -->
     <div id="hud" class="hud hidden">
       <div id="crosshair" class="crosshair hidden">
@@ -51,33 +84,40 @@
         <div class="ch-line ch-left"></div>
         <div class="ch-line ch-right"></div>
         <div class="ch-dot"></div>
+        <div id="hitMarker" class="hit-marker hidden"></div>
       </div>
 
+      <div id="targetLock" class="target-lock hidden"></div>
+      <div id="dmgDirWrap" class="dmg-dir-wrap hidden"><div class="dmg-dir-arc"></div></div>
+      <div id="killBanner" class="kill-banner hidden">ВЫБИТ: Бот-1!</div>
+
       <div id="zoneVignette" class="zone-vignette hidden"></div>
+      <div id="lowHpVignette" class="low-hp-vignette hidden"></div>
 
       <div class="hud-top-left">
         <button id="muteBtn" class="hud-icon-btn" type="button" title="Звук">
-          <svg id="soundOnIcon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg id="soundOnIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
             <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
           </svg>
-          <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
             <line x1="23" y1="9" x2="17" y2="15"></line>
             <line x1="17" y1="9" x2="23" y2="15"></line>
           </svg>
         </button>
+        <button id="hudCheatBtn" class="hud-cheat-btn" type="button">Читы</button>
         <div class="stat-badge alive-badge">
           <span class="badge-label">Осталось:</span>
-          <span id="aliveCount" class="badge-val">20</span>
+          <span id="aliveCount" class="badge-val">11</span>
         </div>
         <div class="stat-badge kills-badge">
           <span class="badge-label">Выбито:</span>
           <span id="killCount" class="badge-val">0</span>
         </div>
         <div id="zoneBadge" class="stat-badge zone-badge">
-          <span id="zoneText">Зона: 20с</span>
+          <span id="zoneText">Зона: 26с</span>
         </div>
         <div id="placeBadge" class="stat-badge place-badge">
           <span id="placeText">Байтерек</span>
@@ -93,10 +133,26 @@
       </div>
 
       <div id="zoneWarning" class="zone-warning hidden">Ты вне безопасной зоны! Беги в круг!</div>
+      <div id="lowHpWarning" class="low-hp-warning hidden">Мало жизней! Нажми «+» для аптечки!</div>
 
       <div id="leftStickZone" class="stick-zone hidden">
         <div id="leftStickBase" class="stick-base">
           <div id="leftStickKnob" class="stick-knob"></div>
+        </div>
+      </div>
+
+      <!-- Sprint button above left stick -->
+      <button id="sprintBtn" class="sprint-btn hidden" type="button">
+        <span class="sprint-lbl">Бег</span>
+        <span class="stamina-track"><span id="staminaFill" class="stamina-fill" style="width:100%"></span></span>
+      </button>
+
+      <!-- Fly mode buttons (shown when Fly cheat enabled) -->
+      <div id="flyControls" class="fly-controls hidden">
+        <button id="flyToggleBtn" class="fly-btn fly-toggle active" type="button">Полёт: ВКЛ</button>
+        <div class="fly-ud-row">
+          <button id="flyUpBtn" class="fly-btn" type="button">▲ Вверх</button>
+          <button id="flyDownBtn" class="fly-btn" type="button">▼ Вниз</button>
         </div>
       </div>
 
@@ -110,7 +166,7 @@
           <div class="bar-wrap">
             <div class="bar-label">Жизни</div>
             <div class="bar-track"><div id="hpFill" class="bar-fill hp-fill" style="width:100%"></div></div>
-            <div id="hpVal" class="bar-num">100</div>
+            <div id="hpVal" class="bar-num">150</div>
           </div>
         </div>
       </div>
@@ -124,7 +180,7 @@
         <div class="action-row">
           <button id="healBtn" class="act-btn heal-btn" type="button">
             <span class="act-icon">+</span>
-            <span id="medkitCount" class="act-sub">1</span>
+            <span id="medkitCount" class="act-sub">2</span>
           </button>
           <button id="reloadBtn" class="act-btn reload-btn" type="button">
             <span class="act-icon">↻</span>
@@ -138,7 +194,7 @@
 
         <button id="jumpCharBtn" class="act-btn jump-char-btn" type="button">
           <span class="act-icon">↑</span>
-          <span class="act-sub">Прыг</span>
+          <span class="act-sub">Прыг×2</span>
         </button>
 
         <button id="fireBtn" class="fire-btn" type="button">ОГОНЬ</button>
@@ -168,16 +224,16 @@
         <button id="restartBtn" class="btn-primary" type="button">Ещё раз</button>
       </div>
     </div>
-    <div id="rotateHint" class="rotate-hint" role="status">
-      <div class="rotate-card">
-        <div class="rotate-icon" aria-hidden="true">↻</div>
-        <h2>Поверните телефон горизонтально</h2>
-        <p>Так удобнее играть в «Последнюю зону».</p>
-        <button id="rotateFullscreenBtn" class="btn-secondary" type="button">Полный экран</button>
-      </div>
-    </div>
   </div>
 
+  <div id="rotateHint" class="rotate-hint" role="status">
+    <div class="rotate-card">
+      <div class="rotate-icon" aria-hidden="true">↻</div>
+      <h2>Поверните телефон горизонтально</h2>
+      <p>Так удобнее играть в «Последнюю зону».</p>
+      <button id="rotateFullscreenBtn" class="btn-secondary" type="button">Полный экран</button>
+    </div>
+  </div>
   <script src="three.min.js"></script>
   <script src="astana_map.js"></script>
   <script src="game3d.js"></script>
